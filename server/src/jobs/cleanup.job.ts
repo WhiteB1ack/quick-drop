@@ -11,7 +11,9 @@ export function startCleanupJob(app: FastifyInstance) {
       const now = new Date();
 
       const expiredItems = await app.prisma.transferItem.findMany({
-        where: { expiresAt: { lt: now } },
+        where: { 
+          OR:  [{ expiresAt: { lt: now } }, { remainingDownloads: 0 }] 
+        },
       });
 
       if(expiredItems.length === 0) return;

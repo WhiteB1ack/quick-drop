@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from "node:stream/promises";
 import { encodeIdToCode, generateStorageName } from "../../utils/code.js";
+import { randomUUID } from 'node:crypto';
 
 // 核心业务逻辑（生成4位码、落库、原子扣减次
 export async function transferHealthHandler (
@@ -26,6 +27,8 @@ export async function transferUploadFile (
   }
 
   // 生成 storageName 并拼接磁盘保存路径
+  const downloadsRaw = (data.fields.remainingDownloads as { value?: string } | undefined)?.value;
+  const remainingDownloads = downloadsRaw !== undefined ? Number(downloadsRaw) : 1;
   const storageName = generateStorageName(data.filename);
   const savePath = path.join(process.cwd(), 'uploads', storageName);
   let tempCode;
@@ -37,12 +40,13 @@ export async function transferUploadFile (
     // 1. 先插入记录, code 用随机临时值占位
     const tempRecord = await tx.transferItem.create({
       data: {
-        code: '0000',
+        code: `tmp_${randomUUID().slice(0, 8)}`,
         storageName: storageName,
         originalName: data.filename,
         mimeType: data.mimetype,
         fileSize: fileSize,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        remainingDownloads: remainingDownloads
       }
     })
 
@@ -59,7 +63,7 @@ export async function transferUploadFile (
     code: tempCode,
     originalName: data.filename,
     fileSize: fileSize,
-    expiresAt:  new Date(Date.now() + 60 * 60 * 1000),
+    expiresAt:  new Date(Date.now() + 24 * 60 * 60 * 1000),
   })
 }
 
@@ -71,11 +75,18 @@ export async function transferDownload(
   const { code } = request.params as { code: string }
   // 1.
   const fileRecord = await request.server.prisma.transferItem.findUnique({
-    where: { code: code }
+    where: { 
+      code,
+      remainingDownloads: { gt: 0 }     
+    }
   });
 
   if(!fileRecord){
     return reply.code(400).send({ message: '提取码无效或文件不存在' });
+  }
+
+  if(fileRecord.remainingDownloads < 1){
+    return reply.code(401).send({ message: '提取码无效, 已过期或提取次数已用尽' })
   }
 
   if(fileRecord.expiresAt < new Date()){
@@ -87,6 +98,10 @@ export async function transferDownload(
     return reply.code(404).send({ message: '服务器上的物理文件已丢失' })
   }
 
+  await request.server.prisma.transferItem.update({
+    where: { code },
+    data: { remainingDownloads: { decrement: 1 } } 
+  })
 
   const encodedFileName = encodeURIComponent(fileRecord.originalName);
   reply.header('content-type', fileRecord.mimeType || 'application/octet-stream');

@@ -6,6 +6,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const isUploading = ref(false);
 const errorMsg = ref('');
+const remainingDownloadings = ref(3)
 const uploadResult = ref<{
   code: string;
   originalName: string;
@@ -41,6 +42,7 @@ const handleTransfersUpload = async () => {
   errorMsg.value = '';
 
   const formData = new FormData();
+  formData.append('remainingDownloads', String(remainingDownloadings.value))  
   formData.append('file', selectedFile.value);
 
   try {
@@ -80,6 +82,20 @@ const handleTransfersUpload = async () => {
           class="raw-file-input"
           @change="handleFileChange"
         />
+
+      <p>请选择提取次数:</p>
+      <label>
+        <input type="radio" :value="1" v-model="remainingDownloadings"> 1
+      </label>         
+      <label>
+        <input type="radio" :value="3" v-model="remainingDownloadings"> 3
+      </label>                       
+      <label>
+        <input type="radio" :value="5" v-model="remainingDownloadings"> 5
+      </label>   
+      <label>
+        <input type="radio" :value="9999" v-model="remainingDownloadings"> 不限
+      </label> 
         <div class="action-row">
           <button
             type="button"

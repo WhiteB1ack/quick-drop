@@ -15,6 +15,7 @@ model TransferItem {
   mimeType           String                                   // 保存文件类型
   fileSize           Int                                      // 文件大小, 单位为字节
   expiresAt          DateTime                                 // 保存文件的过期时间
-  createdAt          DateTime @default(now())                 // 保存记录创建时间
+  createdAt          DateTime             @default(now())     // 保存记录创建时间
+  remainingDownloads Int                  @default(1)
 }
 
