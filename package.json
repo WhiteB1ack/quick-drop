@@ -1,0 +1,8 @@
+{
+  "name": "quick-drop",
+  "private": true,
+  "scripts": {
+    "dev:server": "pnpm --filter @quick-drop/server dev",
+    "dev:web": "pnpm --filter @quick-drop/web dev"
+  }
+}

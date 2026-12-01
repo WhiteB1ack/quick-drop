@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model TransferItem {
+  id                 Int                  @id @default(autoincrement())
+  code               String               @unique
+  storageName        String               @unique             // 保存文件在服务器磁盘上的内部名称
+  originalName       String                                   // 保存用户上传时的原始文件名
+  mimeType           String                                   // 保存文件类型
+  fileSize           Int                                      // 文件大小, 单位为字节
+  expiresAt          DateTime                                 // 保存文件的过期时间
+  createdAt          DateTime @default(now())                 // 保存记录创建时间
+}
+
